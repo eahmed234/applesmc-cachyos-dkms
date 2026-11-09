@@ -52,9 +52,12 @@ not only to CachyOS. The attributes moved from `/sys/devices/platform/applesmc.7
 (1 = manual, 2 = automatic). Upstream mbpfan only knows the old layout and
 exits with "could not detect any fan" (linux-on-mac/mbpfan#274).
 
-`mbpfan/0001-applesmc-hwmon-fan-interface.patch` teaches mbpfan the new layout
-and keeps the old one for older kernels. `mbpfan/PKGBUILD` builds upstream
-mbpfan with that patch as `mbpfan-applesmc-hwmon-git`.
+`mbpfan/pr273-applesmc-hwmon.patch` is upstream PR
+[linux-on-mac/mbpfan#273](https://github.com/linux-on-mac/mbpfan/pull/273),
+rebased on master. It teaches mbpfan the new layout and keeps the old one for
+older kernels. It has been tested on this MacBookPro11,2 (two fans).
+`mbpfan/PKGBUILD` builds upstream mbpfan with it as `mbpfan-applesmc-hwmon-git`.
+Once #273 is merged, switch to plain `mbpfan-git`.
 
 ## Install
 

@@ -2,8 +2,8 @@
 pkgname=mbpfan-applesmc-hwmon-git
 _pkgname=mbpfan
 pkgver=r303.64dfd35
-pkgrel=1
-pkgdesc="mbpfan with support for the hwmon fan interface of applesmc on Linux 7.3+"
+pkgrel=2
+pkgdesc="mbpfan with linux-on-mac/mbpfan#273 (applesmc hwmon fan interface, Linux 7.3+)"
 arch=('x86_64')
 url="https://github.com/linux-on-mac/mbpfan"
 license=('GPL-3.0-or-later')
@@ -14,7 +14,7 @@ conflicts=('mbpfan' 'mbpfan-git' 'mbpfan-macsmc-git')
 replaces=('mbpfan-macsmc-git')
 backup=('etc/mbpfan.conf')
 source=("$_pkgname::git+$url.git"
-        '0001-applesmc-hwmon-fan-interface.patch')
+        'pr273-applesmc-hwmon.patch')
 sha256sums=('SKIP' 'SKIP')
 
 pkgver() {
@@ -24,7 +24,7 @@ pkgver() {
 
 prepare() {
 	cd "$_pkgname"
-	git apply "$srcdir/0001-applesmc-hwmon-fan-interface.patch"
+	git apply "$srcdir/pr273-applesmc-hwmon.patch"
 }
 
 build() {
