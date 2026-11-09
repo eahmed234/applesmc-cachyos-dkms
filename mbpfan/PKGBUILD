@@ -1,0 +1,44 @@
+# Maintainer: eahmed234 <eahmed345@gmail.com>
+pkgname=mbpfan-applesmc-hwmon-git
+_pkgname=mbpfan
+pkgver=r303.64dfd35
+pkgrel=1
+pkgdesc="mbpfan with support for the hwmon fan interface of applesmc on Linux 7.3+"
+arch=('x86_64')
+url="https://github.com/linux-on-mac/mbpfan"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('git')
+provides=('mbpfan')
+conflicts=('mbpfan' 'mbpfan-git' 'mbpfan-macsmc-git')
+replaces=('mbpfan-macsmc-git')
+backup=('etc/mbpfan.conf')
+source=("$_pkgname::git+$url.git"
+        '0001-applesmc-hwmon-fan-interface.patch')
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+	cd "$_pkgname"
+	printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+	cd "$_pkgname"
+	git apply "$srcdir/0001-applesmc-hwmon-fan-interface.patch"
+}
+
+build() {
+	make -C "$_pkgname"
+}
+
+package() {
+	cd "$_pkgname"
+	install -Dm755 bin/mbpfan "$pkgdir/usr/bin/mbpfan"
+	install -Dm644 mbpfan.conf "$pkgdir/etc/mbpfan.conf"
+	install -Dm644 mbpfan.depend.conf "$pkgdir/usr/lib/modules-load.d/mbpfan.conf"
+	install -Dm644 mbpfan.8.gz "$pkgdir/usr/share/man/man8/mbpfan.8.gz"
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+	sed 's|/usr/sbin/mbpfan|/usr/bin/mbpfan|' mbpfan.service \
+		> mbpfan.service.pkg
+	install -Dm644 mbpfan.service.pkg "$pkgdir/usr/lib/systemd/system/mbpfan.service"
+}
