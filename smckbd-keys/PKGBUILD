@@ -1,0 +1,25 @@
+# Maintainer: eahmed234 <eahmed345@gmail.com>
+pkgname=smckbd-keys
+pkgver=1.0
+pkgrel=1
+pkgdesc="Keyboard backlight keys for pre-T2 Intel Macs (applesmc smc::kbd_backlight)"
+arch=('x86_64')
+url="https://github.com/eahmed234/applesmc-cachyos-dkms"
+license=('GPL-2.0-only')
+depends=('glibc')
+# CachyOS kernels build applesmc in-tree since 7.3.7, so the DKMS module that
+# used to ship this tool is no longer needed.
+conflicts=('applesmc-cachyos-dkms')
+replaces=('applesmc-cachyos-dkms')
+source=('smckbd-keys.c' '80-smckbd-led.rules' 'LICENSE')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+	cc $CFLAGS $LDFLAGS -O2 -Wall -o smckbd-keys smckbd-keys.c
+}
+
+package() {
+	install -Dm755 smckbd-keys -t "$pkgdir/usr/bin"
+	install -Dm644 80-smckbd-led.rules -t "$pkgdir/usr/lib/udev/rules.d"
+	install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

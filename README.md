@@ -2,6 +2,15 @@
 
 `applesmc` for pre-T2 Intel Macs on CachyOS kernels that are built without it.
 
+> **Status (2026-12-03):** `linux-cachyos` 7.3.7 ships `CONFIG_SENSORS_APPLESMC=m`,
+> so the DKMS module is no longer needed (its `BUILD_EXCLUSIVE_CONFIG` already
+> skips it there). The in-tree driver is byte-identical to `applesmc.c` here.
+> What is still useful lives in two small packages:
+>
+> * `smckbd-keys/`: the keyboard backlight helper and udev rule on their own.
+>   It replaces `applesmc-cachyos-dkms`.
+> * `mbpfan/`: upstream mbpfan plus a fan target read-back fix.
+
 ## Why
 
 `linux-cachyos` 7.3 carries an Intel-Mac port of the Apple Silicon `macsmc`
@@ -52,17 +61,27 @@ not only to CachyOS. The attributes moved from `/sys/devices/platform/applesmc.7
 (1 = manual, 2 = automatic). Upstream mbpfan only knows the old layout and
 exits with "could not detect any fan" (linux-on-mac/mbpfan#274).
 
-`mbpfan/pr273-applesmc-hwmon.patch` is upstream PR
-[linux-on-mac/mbpfan#273](https://github.com/linux-on-mac/mbpfan/pull/273),
-rebased on master. It teaches mbpfan the new layout and keeps the old one for
-older kernels. It has been tested on this MacBookPro11,2 (two fans).
-`mbpfan/PKGBUILD` builds upstream mbpfan with it as `mbpfan-applesmc-hwmon-git`.
-Once #273 is merged, switch to plain `mbpfan-git`.
+Upstream mbpfan 2.5.0 now supports the new layout itself, so PR
+[linux-on-mac/mbpfan#273](https://github.com/linux-on-mac/mbpfan/pull/273) is
+no longer applied. `mbpfan/PKGBUILD` builds upstream master as
+`mbpfan-applesmc-hwmon-git` with one patch, `fan-target-readback.patch`:
+
+mbpfan only writes a fan target when its computed speed changes. After a boot
+on 7.3.7 the SMC held 5946/5505 rpm minutes after mbpfan wrote 2160/2000,
+still in manual mode, so the fans stayed near maximum at 45 °C until mbpfan was
+restarted. Upstream 2.5.0 rewrites the speed after a resume only. The patch
+reads the target back on every poll and writes it again, with manual mode,
+when it differs by more than 50 rpm.
+
+The PKGBUILD also cleans the checkout and runs `make clean` before every build.
+mbpfan's Makefile has no header dependencies. Without the clean, a rebuild kept
+`daemon.o` from before a struct change, and mbpfan segfaulted when it was
+stopped.
 
 ## Install
 
 ```sh
-makepkg -si                     # applesmc-cachyos-dkms
+(cd smckbd-keys && makepkg -si) # smckbd-keys (replaces applesmc-cachyos-dkms)
 (cd mbpfan && makepkg -si)      # mbpfan-applesmc-hwmon-git
 sudo systemctl enable --now mbpfan
 ```

@@ -6,7 +6,7 @@
 .module-common.o
 modules.order
 Module.symvers
-smckbd-keys
+smckbd-keys/smckbd-keys
 src/
 pkg/
 *.pkg.tar.*

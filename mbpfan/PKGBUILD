@@ -1,9 +1,9 @@
 # Maintainer: eahmed234 <eahmed345@gmail.com>
 pkgname=mbpfan-applesmc-hwmon-git
 _pkgname=mbpfan
-pkgver=r303.64dfd35
-pkgrel=2
-pkgdesc="mbpfan with linux-on-mac/mbpfan#273 (applesmc hwmon fan interface, Linux 7.3+)"
+pkgver=r307.ff73ccd
+pkgrel=1
+pkgdesc="mbpfan-git with a fan target read-back fix for applesmc (Linux 7.3+)"
 arch=('x86_64')
 url="https://github.com/linux-on-mac/mbpfan"
 license=('GPL-3.0-or-later')
@@ -14,7 +14,7 @@ conflicts=('mbpfan' 'mbpfan-git' 'mbpfan-macsmc-git')
 replaces=('mbpfan-macsmc-git')
 backup=('etc/mbpfan.conf')
 source=("$_pkgname::git+$url.git"
-        'pr273-applesmc-hwmon.patch')
+        'fan-target-readback.patch')
 sha256sums=('SKIP' 'SKIP')
 
 pkgver() {
@@ -24,10 +24,17 @@ pkgver() {
 
 prepare() {
 	cd "$_pkgname"
-	git apply "$srcdir/pr273-applesmc-hwmon.patch"
+	# makepkg reuses this checkout between builds: drop the previous build's
+	# patches and objects. The Makefile has no header dependencies, so stale
+	# objects keep old struct layouts (that made mbpfan segfault on exit).
+	git reset --hard -q
+	git clean -fdxq
+	# Write the fan target again when the SMC no longer holds ours (lost at boot).
+	git apply "$srcdir/fan-target-readback.patch"
 }
 
 build() {
+	make -C "$_pkgname" clean
 	make -C "$_pkgname"
 }
 
