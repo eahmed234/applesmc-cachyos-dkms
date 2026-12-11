@@ -64,7 +64,7 @@ exits with "could not detect any fan" (linux-on-mac/mbpfan#274).
 Upstream mbpfan 2.5.0 now supports the new layout itself, so PR
 [linux-on-mac/mbpfan#273](https://github.com/linux-on-mac/mbpfan/pull/273) is
 no longer applied. `mbpfan/PKGBUILD` builds upstream master as
-`mbpfan-applesmc-hwmon-git` with one patch, `fan-target-readback.patch`:
+`mbpfan-applesmc-hwmon-git` with two patches. `fan-target-readback.patch`:
 
 mbpfan only writes a fan target when its computed speed changes. After a boot
 on 7.3.7 the SMC held 5946/5505 rpm minutes after mbpfan wrote 2160/2000,
@@ -72,6 +72,14 @@ still in manual mode, so the fans stayed near maximum at 45 °C until mbpfan was
 restarted. Upstream 2.5.0 rewrites the speed after a resume only. The patch
 reads the target back on every poll and writes it again, with manual mode,
 when it differs by more than 50 rpm.
+
+`sensor-reopen.patch`: during suspend the kernel takes every CPU but the boot
+CPU offline, and coretemp removes those cores' `tempN_input` files, then
+creates new ones on resume. mbpfan kept reading the removed files, the reads
+failed, and it kept the last temperatures from before suspend. After a suspend
+under load (84 °C), the fans stayed near maximum for hours at 50 °C. The patch
+reopens a sensor file by path when a read fails, and leaves the core out until
+the reopen works.
 
 The PKGBUILD also cleans the checkout and runs `make clean` before every build.
 mbpfan's Makefile has no header dependencies. Without the clean, a rebuild kept

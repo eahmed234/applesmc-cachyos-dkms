@@ -2,8 +2,8 @@
 pkgname=mbpfan-applesmc-hwmon-git
 _pkgname=mbpfan
 pkgver=r307.ff73ccd
-pkgrel=1
-pkgdesc="mbpfan-git with a fan target read-back fix for applesmc (Linux 7.3+)"
+pkgrel=2
+pkgdesc="mbpfan-git with fixes for lost fan targets and stale CPU temperatures after suspend"
 arch=('x86_64')
 url="https://github.com/linux-on-mac/mbpfan"
 license=('GPL-3.0-or-later')
@@ -14,8 +14,9 @@ conflicts=('mbpfan' 'mbpfan-git' 'mbpfan-macsmc-git')
 replaces=('mbpfan-macsmc-git')
 backup=('etc/mbpfan.conf')
 source=("$_pkgname::git+$url.git"
-        'fan-target-readback.patch')
-sha256sums=('SKIP' 'SKIP')
+        'fan-target-readback.patch'
+        'sensor-reopen.patch')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 pkgver() {
 	cd "$_pkgname"
@@ -31,6 +32,9 @@ prepare() {
 	git clean -fdxq
 	# Write the fan target again when the SMC no longer holds ours (lost at boot).
 	git apply "$srcdir/fan-target-readback.patch"
+	# Reopen coretemp files that suspend removed, instead of keeping the last
+	# temperature read before it.
+	git apply "$srcdir/sensor-reopen.patch"
 }
 
 build() {
