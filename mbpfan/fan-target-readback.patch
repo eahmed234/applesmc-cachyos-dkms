@@ -1,8 +1,36 @@
+diff --git a/src/global.h b/src/global.h
+index d30b021..cbaa6df 100644
+--- a/src/global.h
++++ b/src/global.h
+@@ -1,6 +1,7 @@
+ #ifndef _GLOBAL_H_
+ #define _GLOBAL_H_
+ 
++#include <stdbool.h>
+ #include <stdio.h>
+ 
+ #define PROGRAM_NAME "mbpfan"
+@@ -27,6 +28,7 @@ struct s_fans {
+     int step_down;
+     int fan_id;
+     int old_speed;
++    bool target_mismatch_logged; // warned about the current target mismatch
+     int fan_max_speed;
+     int fan_min_speed;
+     struct s_fans *next;
 diff --git a/src/mbpfan.c b/src/mbpfan.c
-index 8b8c51f..e061dcb 100644
+index 1be64cf..96b7502 100644
 --- a/src/mbpfan.c
 +++ b/src/mbpfan.c
-@@ -390,19 +390,22 @@ t_fans *retrieve_fans()
+@@ -364,6 +364,7 @@ t_fans *retrieve_fans()
+             trim_trailing_whitespace(fan->label);
+ 
+             fan->old_speed = 0;
++            fan->target_mismatch_logged = false;
+ 
+             if (fans_head == NULL) {
+                 fans_head = fan;
+@@ -415,19 +416,22 @@ t_fans *retrieve_fans()
      return fans_head;
  }
  
@@ -33,15 +61,16 @@ index 8b8c51f..e061dcb 100644
          tmp = tmp->next;
      }
  }
-@@ -459,17 +462,42 @@ t_sensors *refresh_sensors(t_sensors *sensors)
+@@ -504,18 +508,43 @@ t_sensors *refresh_sensors(t_sensors *sensors)
+     return sensors;
  }
  
- /* Controls the speed of a fan */
 +/* How far the fan target the SMC holds may drift from the speed mbpfan last
 + * wrote before mbpfan writes it again. The SMC stores targets in fixed point,
 + * so a read can differ from the write by a few rpm. */
 +#define FAN_TARGET_TOLERANCE 50
 +
+ /* Controls the speed of a fan */
  void set_fan_speed(t_fans *fan, int speed)
  {
 -    if (fan != NULL && fan->file != NULL && fan->old_speed != speed) {
@@ -55,20 +84,21 @@ index 8b8c51f..e061dcb 100644
 +    }
 +
 +    if (fan->old_speed == speed) {
-+        /* The write is skipped while the computed speed is unchanged, so a
-+         * target the SMC replaced stayed wrong until the temperature moved.
-+         * Seen right after boot on a MacBookPro11,2: mbpfan wrote 2160/2000
-+         * and the targets read 5946/5505 minutes later, still in manual
-+         * mode, with no suspend in between. Write it again, with manual
-+         * mode, when the SMC no longer holds it. */
++        /* The SMC can replace the target without a change of mode, and the
++         * write below is skipped while the speed is unchanged, so read the
++         * target back. */
 +        int target = read_value(fan->fan_output_path);
 +
 +        if (target < 0 || abs(target - speed) <= FAN_TARGET_TOLERANCE) {
++            fan->target_mismatch_logged = false;
 +            return;
++        }
++
++        if (!fan->target_mismatch_logged) {
++            mbp_log(LOG_WARNING, "Fan %d target is %d rpm, expected %d. Setting it again.", fan->fan_id, target, speed);
++            fan->target_mismatch_logged = true;
          }
 -        fan->old_speed = speed;
-+
-+        mbp_log(LOG_WARNING, "Fan %d target is %d rpm, expected %d. Setting it again.", fan->fan_id, target, speed);
 +        set_fan_mode(fan, 1);
 +    }
 +
@@ -77,7 +107,6 @@ index 8b8c51f..e061dcb 100644
 +    int res = pwrite(fileno(fan->file), buf, len, /*offset=*/0);
 +    if (res == -1) {
 +        perror("Could not set fan speed");
-+        return;
      }
 +    fan->old_speed = speed;
  }
